@@ -81,7 +81,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Checkov
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
+        uses: bridgecrewio/checkov-action@e6dcf77fb15653b65b78419c571f77580f2471d1 # v12.3152.0
         with:
           directory: terraform
           framework: terraform
