@@ -71,12 +71,27 @@ resource "azurerm_sentinel_alert_rule_scheduled" "recon_probing" {
 
 # ---- Discord notification (optional, only built when a webhook URL is supplied) ----
 
+# The addresses Azure Monitor action groups call from. Microsoft updates this list, so each plan reads it again.
+data "azurerm_network_service_tags" "action_group" {
+  count    = local.discord_enabled ? 1 : 0
+  location = var.location
+  service  = "ActionGroup"
+}
+
 # Logic App with an HTTP trigger: Azure Monitor calls it, it reformats the alert and posts to Discord.
 resource "azurerm_logic_app_workflow" "discord_notifier" {
   count               = local.discord_enabled ? 1 : 0
   name                = var.logic_app_name
   location            = var.location
   resource_group_name = var.resource_group_name
+
+  # The trigger URL is a secret that also sits in the Terraform state. This limit means a leaked
+  # URL can't be used to post fake alerts from anywhere else.
+  access_control {
+    trigger {
+      allowed_caller_ip_address_range = data.azurerm_network_service_tags.action_group[0].ipv4_cidrs
+    }
+  }
 }
 
 resource "azurerm_logic_app_trigger_http_request" "alert_in" {
