@@ -45,49 +45,12 @@ jobs:
   # 1. Static checks. No Azure credentials needed, so no id-token permission.
   # ---------------------------------------------------------------------------
   scan:
-    name: Lint and scan IaC
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: terraform
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: ${{ env.TERRAFORM_VERSION }}
-          terraform_wrapper: false
-
-      - name: Terraform fmt
-        run: terraform fmt -check -recursive
-
-      - name: Terraform validate
-        run: |
-          terraform init -backend=false
-          terraform validate -no-color
-
-      - name: Install tflint
-        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
-        with:
-          tflint_version: v0.66.0
-
-      - name: tflint
-        run: |
-          tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
-          tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Checkov
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
-        with:
-          directory: terraform
-          framework: terraform
-          var_file: terraform/environments/dev/terraform.tfvars
-          quiet: true
-          soft_fail: false
+    uses: ArtistYay/devsecops-workflows/.github/workflows/terraform-scan.yml@ac099b6e608fe789e2c19594c96516ce35789b0e # v1.1.0
+    with:
+      working_directory: "terraform"
+      terraform_version: "1.15.3" # keep the same as TERRAFORM_VERSION above
+      var_file: "environments/dev/terraform.tfvars"
+      tflint_config: ".tflint.hcl"
 
   # ---------------------------------------------------------------------------
   # 2. Plan against real Azure state. Runs on PRs too, so reviewers see the

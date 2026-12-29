@@ -1,7 +1,4 @@
 # Azure Appsec Pipeline
-Intersecting DevSecOps to security operations
-
-## Why This Exists
 
 Most companies have a CI/CD pipeline and a SIEM, but the two don't talk to each other. The pipeline knows what got deployed and whether it passed a scan. The SIEM knows something went wrong at runtime. Neither one has the other's context, and that gap is where real incidents slip through. A vulnerable image gets deployed, it starts misbehaving in production, and the security team investigating it has no idea what pipeline shipped it, whether it was scanned, or what changed right before things went sideways.
 
