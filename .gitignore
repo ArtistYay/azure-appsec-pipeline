@@ -95,3 +95,4 @@ terraform-docs.yml
 
 # Ignore config file
 terraform/backend-local.conf
+.coverage

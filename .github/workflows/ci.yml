@@ -1,0 +1,73 @@
+name: CI
+
+# Runs on every pull request and never signs in to Azure, so it works even when
+# the project isn't deployed. No path filter on purpose: a required check that
+# gets skipped leaves the pull request waiting forever.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a new push makes the older run on the same branch pointless
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+
+      - name: pytest
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -q --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=90'
+
+  terraform:
+    name: Terraform tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.15.3" # keep the same as TERRAFORM_VERSION in terraform.yml
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform test
+        run: terraform test -no-color -var-file=environments/dev/terraform.tfvars
+
+  container:
+    name: Container test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Docker build
+        run: docker build -t "appsec-app:${GITHUB_SHA}" .
+
+      - name: Test the container
+        run: tests/container_test.sh "appsec-app:${GITHUB_SHA}"
