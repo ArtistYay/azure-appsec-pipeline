@@ -43,7 +43,9 @@ I built this to prove I understand how these pieces actually fit together, not j
 | Secrets | Gitleaks across full git history, plus GitHub secret scanning | `app-deploy.yml` |
 | Dependencies | Dependabot for pip, Docker, Terraform and GitHub Actions | `.github/dependabot.yml` |
 | Image | Grype fails the build on fixable HIGH/CRITICAL CVEs, before the image can reach ACR | `app-deploy.yml` |
+| Image | The built container is tested: starts read-only with no Linux capabilities, isn't root, answers `/health` | `tests/container_test.sh`, `ci.yml` |
 | Image | Non-root user, Alpine base, no `latest` tags (every image is tagged with its commit SHA) | `Dockerfile`, `app-deploy.yml` |
+| IaC | Terraform tests prove the guardrails below reject bad values | `terraform/tests`, `ci.yml` |
 | IaC | `terraform fmt`, `validate`, tflint, Checkov | `terraform.yml` |
 | IaC | Variable validation blocks (region, SKU per environment, CPU/memory ratio, AcrPull only) | `terraform/**/variables.tf` |
 | Cloud | Azure Policy denies wrong regions, wrong ACR SKUs, and bad CPU/memory ratios, even outside Terraform | `modules/policy` |
@@ -249,6 +251,23 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 bandit -r app -ll
 ```
+
+Run the Terraform tests. The Azure provider is mocked, so they need no Azure sign-in and create nothing:
+
+```bash
+cd terraform
+terraform init -backend=false
+terraform test -var-file=environments/dev/terraform.tfvars
+```
+
+Check the built container:
+
+```bash
+docker build -t appsec-app:test .
+tests/container_test.sh appsec-app:test
+```
+
+`ci.yml` runs all three on every pull request.
 
 ## Testing the detection
 
